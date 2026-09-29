@@ -1,1 +1,9 @@
 # TikZProject
+
+Quick setup (I use Visual Studio Code)
+Make sure you're in the directory you want to clone into
+Open the terminal in visual studio code
+type 'git clone ...'
+You may be prompted to log into Git
+Once that's done, click on Source Control on the left of Visual Studio Code to see the files
+From there you can push/pull/commit
