@@ -12,6 +12,10 @@ You may be prompted to log into Git
 
 Once that's done, click on Source Control on the left of Visual Studio Code to see the files. From there you can push/pull/commit to the project.
 
+Quick Setup -- Node.js
+link: https://nodejs.org/en/download
+I used the windows download one. You may have to add node.js to your PATH. 
+
 Quick setup -- CodeMirror
 
 link: https://codemirror.net/
