@@ -13,6 +13,8 @@ You may be prompted to log into Git
 Once that's done, click on Source Control on the left of Visual Studio Code to see the files. From there you can push/pull/commit to the project.
 
 In the terminal, make sure you cd into the git directory, then run `npm.cmd install` to set up the rest of the code.
+
+Previewing the code: `npm.cmd run dev`.
 # Overleaf Master Document
 https://www.overleaf.com/read/hbbrsnpjqrrw#e6e2d7
 
