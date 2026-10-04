@@ -1,3 +1,7 @@
+//AI USE DISCLOSURE:
+// During the preparation of this work, Sid Touzeau used Claude to help design and implement the parser. 
+// Sid Touzeau reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+
 export type ParameterKind =
   | "length" | "angle" | "opacity" | "percent" | "coordinate" | "number";
 
@@ -5,7 +9,7 @@ export interface TikzParameter {
   id: string;            // index in source order
   name: string;          // e.g. "line width", "point 1 x", "circle radius"
   group: string;         // e.g. "draw 2", "addplot 1", "axis 1"
-  kind: ParameterKind;   // drives which GUI control is used
+  kind: ParameterKind;   
   value: number;
   unit: string | null;
   start: number;         // offsets of the number in the ORIGINAL source
