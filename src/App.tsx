@@ -1,40 +1,44 @@
 import './App.css';
-import { useTikzController } from './controller/useTikzController';
-import ParameterPanel from './view/ParameterPanel';
+import { useTexDocument } from './controllers/useTexDocument';
+import { FileUploadView } from './views/FileUploadView';
+import { TexPreviewView } from './views/TexPreviewView';
 
 function App() {
-  const c = useTikzController();
+    const { texDocument, error, loadFile } = useTexDocument();
 
-  return (
-    <div className="layout">
-      <main className="editor">
-        <h3>Paste Tex Here</h3>
-        <input
-          type="file"
-          accept=".tex"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) c.loadFile(file);
-          }}
-        />
-        <textarea
-          name="paste tex"
-          id="paste"
-          cols={40}
-          rows={20}
-          value={c.source}
-          onChange={(e) => c.loadSource(e.target.value)}
-        />
-      </main>
-
-      <ParameterPanel
-        hasSource={c.source.trim() !== ''}
-        plotDetected={c.plotDetected}
-        controls={c.controls}
-        onChange={c.setParameter}
-      />
-    </div>
-  );
+    return (
+        <main>
+            <h1>TikZ Viewer</h1>
+            <FileUploadView onFileSelected={loadFile} />
+            {error && <p role="alert">{error}</p>}
+            <TexPreviewView texDocument={texDocument} />
+        </main>
+    );
 }
 
 export default App;
+
+// import { useState } from 'react';
+// import './App.css';
+//
+// function App() {
+//   return (
+//     <>
+//     <form id="filePaste">
+//       <div>
+//         <h3>Paste Tex Here</h3>
+//         <textarea
+//           name="paste tex"
+//           id="paste"
+//           cols={40}
+//           rows={7}
+//         />
+//       </div>
+//       <button type="submit">Upload tex</button>
+//     </form>
+//     <script src="upload_file.tsx"></script>
+//     </>
+//   );
+// }
+//
+// export default App;
