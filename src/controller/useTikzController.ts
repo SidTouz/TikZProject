@@ -4,23 +4,19 @@ import { applyParameter, controlFor } from '../model/Controls';
 
 export function useTikzController() {
   const [source, setSource] = useState<string>('');
-  const result = useMemo(() => parseTikz(source), [source]);
 
+  // When the text changes call parser again and only use ONE slider per detected parameter.
+  const result = useMemo(() => parseTikz(source), [source]);
   const controls = useMemo(
-    () => result.parameters.map((p) => ({ param: p, spec: controlFor(p, source) })),
-    [result, source]
+    () => result.parameters.map((param) => ({ param, spec: controlFor(param, source) })),
+    [result, source],
   );
 
-  return {
-    source,
-    plotDetected: result.plotDetected,
-    controls,
-    loadSource: setSource,
-    loadFile: async (file: File) => setSource(await file.text()),
-    setParameter: (index: number, value: number) =>
-      setSource((prev) => {
-        const p = parseTikz(prev).parameters[index];
-        return p ? applyParameter(prev, p, value) : prev;
-      }),
-  };
+  const setParameter = (index: number, value: number) =>
+    setSource((prev) => {
+      const p = parseTikz(prev).parameters[index];
+      return p ? applyParameter(prev, p, value) : prev;
+    });
+
+  return { source, plotDetected: result.plotDetected, controls, loadSource: setSource, setParameter };
 }
