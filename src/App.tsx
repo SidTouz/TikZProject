@@ -1,7 +1,7 @@
 import './App.css';
 import { useEffect } from 'react'; 
 import downloadFile from './model/DownloadFile.tsx';
-import exportFile from './model/ExportFile.tsx';
+import exportTikZ from './model/ExportTikZ.tsx';
 import { useTexDocument } from './controller/TexDocumentController';
 import { useTikzController } from './controller/useTikzController';
 import ParameterPanel from './view/ParameterPanel';
@@ -23,15 +23,15 @@ function App() {
               <FileUploadView onFileSelected={loadFile} />
             
               <button type="button" onClick={() =>
-              downloadFile(source)}>Download tex</button>
+              downloadFile(source)}>Download TikZ</button>
               
               
               <button type="button" onClick={() => 
-              navigator.clipboard.writeText(source)}>Copy tex</button>
+              navigator.clipboard.writeText(source)}>Copy TikZ</button>
               
               
               <button type="button" onClick={() => 
-              exportFile(source)}>Export tex</button>
+              exportTikZ(source)}>Export TikZ</button>
             </div>
 
             {error && <p role="alert">{error}</p>}
