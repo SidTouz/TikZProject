@@ -14,29 +14,46 @@ function decimals(text: string): number {
 // determine how "specific" a slider needs to be based on decimal points and the kind of parameter (ie percent or opacity)
 export function controlFor(p: TikzParameter, source: string): SliderSpec {
   const d = decimals(source.slice(p.start, p.end));
-  const fine = d > 0 ? Math.pow(10, -d) : 1;           // find precision of the original 
-  const span = Math.max(Math.abs(p.value) * 2, 5);
+  const step = d > 0 ? Math.pow(10, -d) : 0.1;  // Minimum 0.1 step
   const places = Math.max(d, 2);
 
-  // Build a spec whose grid (min + k*step) contains p.value exactly.
-  const spec = (min: number, max: number, nominal: number): SliderSpec => {
-    const step = Math.min(nominal, fine);
-    const snap = (x: number) =>
-      Number((p.value + Math.round((x - p.value) / step) * step).toFixed(places));
-    return { min: snap(min), max: snap(max), step };
+  // Simple spec builder - no snapping gymnastics
+  const spec = (min: number, max: number, step: number): SliderSpec => {
+    // Ensure step isn't too small for the range
+    const rangeSize = max - min;
+    const maxSteps = 500;
+    const adjustedStep = rangeSize / step > maxSteps ? rangeSize / maxSteps : step;
+    
+    return {
+      min: Number(min.toFixed(places)),
+      max: Number(max.toFixed(places)),
+      step: Number(adjustedStep.toFixed(places))
+    };
   };
 
   switch (p.kind) {
-    case "opacity":    return spec(0, 1, 0.05);
-    case "percent":    return spec(0, 100, 1);
-    case "angle":      return spec(Math.min(0, p.value), Math.max(360, p.value), 1);
-    case "coordinate": return spec(p.value - span, p.value + span, 0.1);
-    case "length":
-      return spec(p.value < 0 || /shift/i.test(p.name) ? p.value - span : 0,
-                  Math.max(p.value * 3, 5), 0.1);
-    default:
-      return spec(p.value < 0 || /min|max/i.test(p.name) ? p.value - span : 0,
-                  p.value + span, 1);
+    case "opacity":
+      return { min: 0, max: 1, step: 0.01 };
+      
+    case "percent":
+      return { min: 0, max: 100, step: 1 };
+      
+    case "angle":
+      return { min: 0, max: 360, step: 1 };
+      
+    case "coordinate": {
+      // Fixed range around current value
+      return { min: -50, max: 50, step: 0.1 };
+    }
+      
+    case "length": {
+      // For radius/sizes: 0 to reasonable max
+      return { min: 0, max: 50, step: 0.1 };
+    }
+      
+    default: {
+      return { min: -100, max: 100, step: Math.max(step, 0.1) };
+    }
   }
 }
 
