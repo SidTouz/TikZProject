@@ -1,5 +1,5 @@
 //AI USE DISCLOSURE:
-// During the preparation of this work, Chase Lewis used Claude to help implement the exportFile function.
+// During the preparation of this work, Chase Lewis used Claude to help implement the exportTikZ function.
 // Chase Lewis reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
 
 /**
