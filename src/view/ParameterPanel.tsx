@@ -1,3 +1,7 @@
+// AI USE DISCLOSURE:
+// During the preparation of this work, Kessler Teague used Gemini to help design and implement the block switching functionality of this module.
+// Kessler Teague reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+
 import type { TikzParameter } from "../model/Parse";
 import type { SliderSpec } from "../model/Controls";
 
@@ -6,25 +10,49 @@ interface Props {
   plotDetected: boolean;
   controls: { param: TikzParameter; spec: SliderSpec }[];
   onChange: (index: number, value: number) => void;
+  currentBlockIndex?: number;
+  totalBlocks?: number;
 }
 
-export default function ParameterPanel({ hasSource, plotDetected, controls, onChange }: Props) {
-  if (!hasSource) return <aside>Upload or paste a .tex file.</aside>;
-  if (!plotDetected) return <aside>No plot detected.</aside>;
+export default function ParameterPanel({
+  hasSource,
+  plotDetected,
+  controls,
+  onChange,
+  currentBlockIndex = 0,
+  totalBlocks = 0,
+}: Props) {
+  if (!hasSource) return <aside className="parameter-panel">Upload or paste a .tex file.</aside>;
+  if (!plotDetected) {
+    return (
+      <aside className="parameter-panel">
+        {totalBlocks > 0
+          ? `No adjustable parameters detected in TikZ Picture ${currentBlockIndex + 1}.`
+          : "No plot detected."}
+      </aside>
+    );
+  }
 
   const groups = [...new Set(controls.map((c) => c.param.group))];
 
   return (
-    <aside>
-      <h2>Parameters</h2>
+    <aside className="parameter-panel">
+      <div className="parameter-panel-header">
+        <h2>Parameters</h2>
+        {totalBlocks > 0 && (
+          <span className="parameter-block-badge">
+            Picture {currentBlockIndex + 1} of {totalBlocks}
+          </span>
+        )}
+      </div>
       {groups.map((group) => (
-        <section key={group}>
+        <section key={`${currentBlockIndex}-${group}`} className="parameter-group">
           <h3>{group}</h3>
           {controls.map(({ param, spec }, i) =>
             param.group !== group ? null : (
-              <div key={param.id}>
-                <label>
-                  {param.name}
+              <div key={param.id} className="parameter-control-row">
+                <label className="parameter-label">
+                  <span className="parameter-name">{param.name}</span>
                   <input
                     type="range"
                     min={spec.min}
@@ -34,15 +62,17 @@ export default function ParameterPanel({ hasSource, plotDetected, controls, onCh
                     onChange={(e) => onChange(i, e.target.valueAsNumber)}
                   />
                 </label>
-                <input
-                  type="number"
-                  step={spec.step}
-                  value={param.value}
-                  onChange={(e) =>
-                    !Number.isNaN(e.target.valueAsNumber) && onChange(i, e.target.valueAsNumber)
-                  }
-                />
-                {param.unit}
+                <div className="parameter-number-wrapper">
+                  <input
+                    type="number"
+                    step={spec.step}
+                    value={param.value}
+                    onChange={(e) =>
+                      !Number.isNaN(e.target.valueAsNumber) && onChange(i, e.target.valueAsNumber)
+                    }
+                  />
+                  {param.unit && <span className="parameter-unit">{param.unit}</span>}
+                </div>
               </div>
             )
           )}
