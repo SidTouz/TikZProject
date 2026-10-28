@@ -1,6 +1,9 @@
 //AI USE DISCLOSURE:
 // During the preparation of this work, Sid Touzeau used Claude to help design and implement the parser. 
 // Sid Touzeau reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+//
+// During the preparation of this work, Kessler Teague used Gemini to help design and implement the block switching functionality of this module.
+// Kessler Teague reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
 
 // ======================= Types =======================
 export type ParameterKind =

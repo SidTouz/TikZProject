@@ -1,3 +1,7 @@
+// AI USE DISCLOSURE:
+// During the preparation of this work, Kessler Teague used Gemini to help design and implement the block switching functionality of this module.
+// Kessler Teague reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+
 import './App.css';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import downloadFile from './model/DownloadFile.tsx';
