@@ -22,6 +22,14 @@ export interface ParseResult {
   parameters: TikzParameter[];
 }
 
+export interface TikzBlock {
+  index: number;         // 0-based index of the tikzpicture block in the document
+  start: number;         // character offset of \begin{tikzpicture} in the original source
+  end: number;           // character offset after \end{tikzpicture} in the original source
+  plotDetected: boolean;
+  parameters: TikzParameter[];
+}
+
 /** A parameter before it is given an id and group. */
 type Raw = Omit<TikzParameter, "id" | "group">;
 
@@ -35,8 +43,8 @@ interface Scope {
 
 // ======================= Regular expressions =======================
 
-// FIRST(!!!) tikzpicture block
-const TIKZ_PICTURE_RE = /\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/;
+// Matches a single tikzpicture block (or all blocks when used with "g")
+const TIKZ_PICTURE_GLOBAL_RE = /\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g;
 
 // finds axis blocks
 const AXIS_ENV_RE = /\\begin\{axis\}[\s\S]*?\\end\{axis\}/g;
@@ -229,18 +237,13 @@ function parseScope(region: string, scope: Scope, skipGeometry: boolean): Raw[] 
   return out;
 }
 
-/** detects parameters in the first tikzpicture of a .tex source. */
-export function parseTikz(source: string): ParseResult {
-  const src = stripComments(source);
-
-  const picture = TIKZ_PICTURE_RE.exec(src);
-  if (!picture) return { plotDetected: false, parameters: [] };
-  const region = picture[0];
-  const base = picture.index;
-
-  // "No plot" -> no supported statement and no axis 
+/** Parses a single tikzpicture block slice at `base` offset in the full source. */
+function parsePictureRegion(region: string, base: number, blockIndex: number): ParseResult {
+  // "No plot" -> no supported statement and no axis
   const scopes = findScopes(region);
-  if (!scopes.some((s) => s.type !== "picture")) return { plotDetected: false, parameters: [] };
+  if (!scopes.some((s) => s.type !== "picture")) {
+    return { plotDetected: false, parameters: [] };
+  }
 
   // Coordinates inside an axis are DATA coordinates (shape geometry skip)
   const axisRanges = [...region.matchAll(AXIS_ENV_RE)].map(
@@ -257,7 +260,41 @@ export function parseTikz(source: string): ParseResult {
       return true;
     })
     .sort((a, b) => a.start - b.start)
-    .map((p, i): TikzParameter => ({ ...p, id: String(i), start: p.start + base, end: p.end + base }));
+    .map((p, i): TikzParameter => ({
+      ...p,
+      id: `${blockIndex}-${i}`,
+      start: p.start + base,
+      end: p.end + base,
+    }));
 
   return { plotDetected: true, parameters };
+}
+
+/** Finds and parses all \begin{tikzpicture}...\end{tikzpicture} blocks in a .tex source. */
+export function parseTikzBlocks(source: string): TikzBlock[] {
+  const src = stripComments(source);
+  const matches = [...src.matchAll(TIKZ_PICTURE_GLOBAL_RE)];
+
+  return matches.map((match, idx) => {
+    const region = match[0];
+    const start = match.index ?? 0;
+    const end = start + region.length;
+    const { plotDetected, parameters } = parsePictureRegion(region, start, idx);
+
+    return {
+      index: idx,
+      start,
+      end,
+      plotDetected,
+      parameters,
+    };
+  });
+}
+
+/** Detects parameters in a tikzpicture of a .tex source (defaults to the first block). */
+export function parseTikz(source: string, blockIndex = 0): ParseResult {
+  const blocks = parseTikzBlocks(source);
+  const target = blocks[blockIndex];
+  if (!target) return { plotDetected: false, parameters: [] };
+  return { plotDetected: target.plotDetected, parameters: target.parameters };
 }
