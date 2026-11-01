@@ -1,6 +1,8 @@
 // AI USE DISCLOSURE:
 // During the preparation of this work, Kessler Teague used Gemini to help design and implement the block switching functionality of this module.
 // Kessler Teague reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+// During the preparation of this work, Chase Lewis used Claude to help design and implement the live preview.
+// Chase Lewis reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
 
 import './App.css';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -10,6 +12,7 @@ import { useTexDocument } from './controller/TexDocumentController';
 import { useTikzController } from './controller/useTikzController';
 import ParameterPanel from './view/ParameterPanel';
 import { FileUploadView } from './view/FileUploadView';
+import TikzPreview from './view/TikZPreview.tsx';
 
 function App() {
   const { texDocument, error, loadFile } = useTexDocument();
@@ -22,7 +25,7 @@ function App() {
     setParameter,
     navigation,
   } = useTikzController();
-
+  const activeBlock = navigation.blocks.find((block) => block.index === navigation.currentIndex) ?? null;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const activeMarkRef = useRef<HTMLElement | null>(null);
@@ -168,15 +171,17 @@ function App() {
             />
           </div>
         </div>
-
-        <ParameterPanel
-          hasSource={source.trim() !== ''}
-          plotDetected={plotDetected}
-          controls={controls}
-          onChange={setParameter}
-          currentBlockIndex={navigation.currentIndex}
-          totalBlocks={navigation.totalTikzPictures}
-        />
+        <div className="side-column">
+          <TikzPreview source={source} block={activeBlock} />
+          <ParameterPanel
+            hasSource={source.trim() !== ''}
+            plotDetected={plotDetected}
+            controls={controls}
+            onChange={setParameter}
+            currentBlockIndex={navigation.currentIndex}
+            totalBlocks={navigation.totalTikzPictures}
+          />
+        </div>
       </div>
     </main>
   );
