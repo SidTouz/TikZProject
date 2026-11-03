@@ -19,40 +19,19 @@ export interface TikzNavigation {
 
 export function useTikzController() {
   const [source, setSource] = useState<string>('');
-  // Track active block by its unique text signature instead of index that can change during editing
-  const [activeBlockSignature, setActiveBlockSignature] = useState<string | null>(null);
-  
+  const [currentIndex, setCurrentIndex] = useState<number>(0);
+
   // Parse all \begin{tikzpicture}...\end{tikzpicture} blocks in the source
   const blocks = useMemo(() => parseTikzBlocks(source), [source]);
   const totalTikzPictures = blocks.length;
 
-  // resolving active block's signature. Falls back to the first block if necessary
-  const effectiveSignature = useMemo(() => {
-    if (blocks.length === 0) return null;
+  // Keep the active index safely within bounds if the number of blocks changes
+  const safeIndex =
+    totalTikzPictures > 0
+      ? ((currentIndex % totalTikzPictures) + totalTikzPictures) % totalTikzPictures
+      : 0;
 
-    // Check if a block with exact signature still exists
-    const exists = blocks.some(
-    (b) => source.slice(b.start, b.end) === activeBlockSignature
-    );
-  
-    if (activeBlockSignature !== null && exists) {
-      return activeBlockSignature;
-    }
-    // Fallback to the first block if nothing was selected or the active block was deleted
-    return blocks[0] ? source.slice(blocks[0].start, blocks[0].end) : null;
-  }, [activeBlockSignature, blocks, source]);
-  
-  // Derive current index dynamically (where active signature is now)
-  const currentIndex = useMemo(() => {
-    if (totalTikzPictures === 0 || !effectiveSignature) return 0;
-    const index = blocks.findIndex(
-      (b) => source.slice(b.start, b.end) === effectiveSignature
-    );
-    return index !== -1 ? index : 0;
-  }, [blocks, effectiveSignature, source, totalTikzPictures]);
-
-  const activeBlock = totalTikzPictures > 0 ? blocks[currentIndex] ?? null : null;
-
+  const activeBlock = totalTikzPictures > 0 ? blocks[safeIndex] : null;
 
   // Build slider/numerical controls for the currently active tikzpicture block
   const controls = useMemo(
@@ -69,18 +48,12 @@ export function useTikzController() {
   // Load new TeX content (resets selection to the first tikzpicture block)
   const loadSource = useCallback((newSource: string) => {
     setSource(newSource);
-    const newBlocks = parseTikzBlocks(newSource);
-    if (newBlocks[0]) {
-      setActiveBlockSignature(newSource.slice(newBlocks[0].start, newBlocks[0].end));
-    } else {
-      setActiveBlockSignature(null);
-    }
+    setCurrentIndex(0);
   }, []);
 
-  // Update TeX content from manual editor typing without jumping the current selection
+  // Update TeX content from manual editor typing without resetting the active block index
   const updateSource = useCallback((newSource: string) => {
     setSource(newSource);
-    // useMemo automatically relocates the block by its signature if it shifted down!
   }, []);
 
   // Update a parameter inside the currently selected tikzpicture block
@@ -90,37 +63,33 @@ export function useTikzController() {
         const currentBlocks = parseTikzBlocks(prev);
         if (currentBlocks.length === 0) return prev;
         const idx =
-          ((currentIndex % currentBlocks.length) + currentBlocks.length) %
+          ((safeIndex % currentBlocks.length) + currentBlocks.length) %
           currentBlocks.length;
         const p = currentBlocks[idx]?.parameters[paramIndex];
         return p ? applyParameter(prev, p, value) : prev;
       });
     },
-    [currentIndex],
+    [safeIndex],
   );
 
   // Wrap-around navigation between tikzpicture blocks
   const goToPrevious = useCallback(() => {
-    if (totalTikzPictures === 0) return;
-    const nextIdx = (currentIndex - 1 + totalTikzPictures) % totalTikzPictures;
-    const targetBlock = blocks[nextIdx];
-    if (targetBlock) {
-      setActiveBlockSignature(source.slice(targetBlock.start, targetBlock.end));
-    }
-  }, [currentIndex, totalTikzPictures, blocks, source]);
+    setCurrentIndex((prev) =>
+      totalTikzPictures > 0
+        ? (prev - 1 + totalTikzPictures) % totalTikzPictures
+        : 0,
+    );
+  }, [totalTikzPictures]);
 
   const goToNext = useCallback(() => {
-    if (totalTikzPictures === 0) return;
-    const nextIdx = (currentIndex + 1) % totalTikzPictures;
-    const targetBlock = blocks[nextIdx];
-    if (targetBlock) {
-      setActiveBlockSignature(source.slice(targetBlock.start, targetBlock.end));
-    }
-  }, [currentIndex, totalTikzPictures, blocks, source]);
+    setCurrentIndex((prev) =>
+      totalTikzPictures > 0 ? (prev + 1) % totalTikzPictures : 0,
+    );
+  }, [totalTikzPictures]);
 
   const navigation: TikzNavigation = useMemo(
     () => ({
-      currentIndex,
+      currentIndex: safeIndex,
       totalTikzPictures,
       // Wrap-around is enabled whenever there is more than 1 tikzpicture
       hasPrevious: totalTikzPictures > 1,
@@ -130,7 +99,7 @@ export function useTikzController() {
       activeBlock,
       blocks,
     }),
-    [currentIndex, totalTikzPictures, goToPrevious, goToNext, activeBlock, blocks],
+    [safeIndex, totalTikzPictures, goToPrevious, goToNext, activeBlock, blocks],
   );
 
   return {
