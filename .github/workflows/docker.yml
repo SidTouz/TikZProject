@@ -1,0 +1,44 @@
+# During the preparation of this work, Chase Lewis used Claude to create file.
+# Chase Lewis reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+
+# Place this file at:  .github/workflows/docker.yml   (in the repo root)
+#
+# On every push (any branch) and every pull request, GitHub's servers:
+#   1. build the Docker image  -> installs packages, type-checks (tsc) and
+#                                 builds the site (vite build)
+#   2. run the linter inside that image
+# If any step fails, the commit gets a red X on GitHub; otherwise a green check.
+# Nothing is published anywhere.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Get a copy of the repository
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # Build the "build" stage of the Dockerfile. This already runs
+      # `npm ci` and `npm run build`, so a TypeScript error fails here.
+      - name: Build image
+        run: docker build --target build -t tikz-viewer-ci .
+
+      # Run the linter inside the image we just built.
+      # Delete this step if your package.json has no "lint" script.
+      - name: Lint
+        run: docker run --rm tikz-viewer-ci npm run lint
+
+      # If you add tests later (for example Vitest), uncomment this:
+      # - name: Run tests
+      #   run: docker run --rm tikz-viewer-ci npm test
+
+      # Make sure the production stage of the Dockerfile builds too.
+      - name: Build production image
+        run: docker build --target production -t tikz-viewer .
