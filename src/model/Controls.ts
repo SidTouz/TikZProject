@@ -18,7 +18,7 @@ export function controlFor(p: TikzParameter, source: string): SliderSpec {
   const places = Math.max(d, 2);
 
   // Simple spec builder - no snapping gymnastics
-  const spec = (min: number, max: number, step: number): SliderSpec => {
+  const _spec = (min: number, max: number, step: number): SliderSpec => {
     // Ensure step isn't too small for the range
     const rangeSize = max - min;
     const maxSteps = 500;

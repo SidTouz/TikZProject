@@ -10,7 +10,7 @@ import {
   renderTikz,
   SupersededError,
   type TikzPreamble,
-} from '../model/TikzRenderer';
+} from '../model/TikZRenderer';
 
 export interface TikzBlockRange {
   index: number;
