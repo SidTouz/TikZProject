@@ -50,7 +50,7 @@ export function useTikZPreview(
     () => JSON.stringify(extractPreamble(source)),
     [source],
   );
-
+/* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!code) {
       lastIndexRef.current = null;
@@ -97,6 +97,6 @@ export function useTikZPreview(
       window.clearTimeout(timer);
     };
   }, [code, blockIndex, preambleKey]);
-
+  /* eslint-enable react-hooks/set-state-in-effect */
   return state;
 }

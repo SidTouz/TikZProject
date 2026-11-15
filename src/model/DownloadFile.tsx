@@ -13,9 +13,9 @@ function downloadFile(code: string) {
     }
     try {
         // Create a Blob object that contains the TeX code for use in creating a downloadable file
-        let file = new Blob([code], {type:'text/plain'});
+        const file = new Blob([code], {type:'text/plain'});
         // Create an HTML anchor element for download
-        let downloadLink = document.createElement('a');
+        const downloadLink = document.createElement('a');
         // Create temporary URL for the file
         downloadLink.href = URL.createObjectURL(file);
         // default name for new .tex file to be saved as

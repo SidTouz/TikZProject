@@ -16,18 +16,18 @@ function exportTikZ(code: string) {
     }
     try {
         // Create form that POSTs to Overleaf and opens the result in a new tab as Overleaf Project
-        let TikZForm = document.createElement('form');
+        const TikZForm = document.createElement('form');
         TikZForm.method = 'POST';
         TikZForm.action = 'https://www.overleaf.com/docs'; // Overleaf's endpoint for creating new projects with preloaded content
         TikZForm.target = '_blank'; // Open the form submission in a new tab
         TikZForm.style.display = 'none'; // Ensure the form is never visible on the page
         // Create a textarea to hold the TeX code to be sent to Overleaf
-        let TikZCode = document.createElement('textarea');
+        const TikZCode = document.createElement('textarea');
         TikZCode.name = 'snip'; // The name attribute is required by Overleaf to recognize the content being sent
         TikZCode.value = code;
         TikZForm.appendChild(TikZCode); // Add the TeX code to the form as a textarea
         // Create a hidden input to specify the file name for the TeX code in Overleaf
-        let formName = document.createElement('input');
+        const formName = document.createElement('input');
         formName.type = 'hidden'; // Hidden input to specify the file name for the TeX code in Overleaf
         formName.name = 'snip_name'; // The name attribute is required by Overleaf to take the file name being sent
         formName.value = 'modifiedTeXCode.tex'; // The default file name for the TeX code in the new Overleaf project

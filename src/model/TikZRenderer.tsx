@@ -93,6 +93,7 @@ function remember(code: string, pre: TikzPreamble, svg: string) {
  * preamble we write the \begin{document} ourselves.
  */
 function buildSource(code: string, pre: TikzPreamble): string {
+  // eslint-disable-next-line no-control-regex
   const body = code.replace(/\r\n?/g, '\n').replace(/[^\u0000-\u00FF]/g, '?');
   const lines: string[] = [];
   for (const [name, opts] of Object.entries(pre.packages)) {
