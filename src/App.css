@@ -323,3 +323,8 @@ aside.parameter-panel {
   background: rgba(179, 38, 30, 0.08);
   border-radius: 4px;
 }
+
+.editor-toolbar button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,0 +1,44 @@
+// During the preparation of this work, Chase Lewis used Claude to help design and implement the file.
+// Chase Lewis reviewed and evaluated the AI-generated output and takes responsibility for the final submitted work.
+
+// Undo stack of full text snapshots. stack[0] is the starting text and the
+// last item is the current text.
+// Edits that arrive within COALESCE_MS of each other replace the newest item
+// instead of adding one, so a slider drag or a burst of typing is ONE undo step.
+
+const COALESCE_MS = 600;
+
+export class EditHistory {
+  private stack: string[];
+  private lastChangeAt = 0;
+
+  constructor(initial: string) {
+    this.stack = [initial];
+  }
+
+  get canUndo(): boolean {
+    return this.stack.length > 1;
+  }
+
+  /** Call with the current text after every change. Returns true if it was recorded. */
+  record(value: string, now: number): boolean {
+    const top = this.stack.length - 1;
+    if (value === this.stack[top]) return false; // e.g. the text we just restored
+
+    if (now - this.lastChangeAt <= COALESCE_MS) {
+      this.stack[top] = value; // same burst of edits: overwrite
+    } else {
+      this.stack.push(value); // new undo step
+    }
+    this.lastChangeAt = now;
+    return true;
+  }
+
+  /** Remove the newest step and return the text to restore (null if none). */
+  undo(): string | null {
+    if (!this.canUndo) return null;
+    this.stack.pop();
+    this.lastChangeAt = 0; // the next edit must start a new step, not overwrite this one
+    return this.stack[this.stack.length - 1];
+  }
+}

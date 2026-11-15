@@ -13,6 +13,7 @@ import { useTikzController } from './controller/useTikzController';
 import ParameterPanel from './view/ParameterPanel';
 import { FileUploadView } from './view/FileUploadView';
 import TikzPreview from './view/TikZPreview.tsx';
+import { useUndoHistory } from './controller/UseUndoHistory.tsx';
 
 function App() {
   const { texDocument, error, loadFile } = useTexDocument();
@@ -25,6 +26,7 @@ function App() {
     setParameter,
     navigation,
   } = useTikzController();
+  const {undo, canUndo} = useUndoHistory(source, updateSource);
   const activeBlock = navigation.blocks.find((block) => block.index === navigation.currentIndex) ?? null;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -119,6 +121,9 @@ function App() {
 
             <button type="button" onClick={() => exportTikZ(source)}>
               Export TikZ
+            </button>
+            <button type="button" onClick={undo} disabled={!canUndo} title="Undo">
+              Undo
             </button>
           </div>
 
