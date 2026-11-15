@@ -30,6 +30,7 @@ export function controlFor(p: TikzParameter, source: string): SliderSpec {
       step: Number(adjustedStep.toFixed(places))
     };
   };
+  void _spec;
 
   switch (p.kind) {
     case "opacity":
