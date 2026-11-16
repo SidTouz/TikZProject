@@ -55,11 +55,16 @@ function resolveIndex(blocks: TikzBlock[], start: number): number {
 interface State {
   source: string;
   activeStart: number;
+  hiddenParameterIds: Set<string>;
 }
 
 export function useTikzController() {
-  const [state, setState] = useState<State>({ source: '', activeStart: 0 });
-  const { source, activeStart } = state;
+  const [state, setState] = useState<State>({
+    source: '',
+    activeStart: 0,
+    hiddenParameterIds: new Set(),
+  });
+  const { source, activeStart, hiddenParameterIds } = state;
 
   // Parse all \begin{tikzpicture}...\end{tikzpicture} blocks in the source
   const blocks = useMemo(() => parseTikzBlocks(source), [source]);
@@ -79,21 +84,27 @@ export function useTikzController() {
         ? activeBlock.parameters.map((param) => ({
             param,
             spec: controlFor(param, source),
+            visible: !hiddenParameterIds.has(param.id),
           }))
         : [],
-    [activeBlock, source],
+    [activeBlock, source, hiddenParameterIds],
   );
 
   // Load new TeX content (resets selection to the first tikzpicture block)
   const loadSource = useCallback((newSource: string) => {
     const newBlocks = parseTikzBlocks(newSource);
-    setState({ source: newSource, activeStart: newBlocks[0]?.start ?? 0 });
+    setState({
+      source: newSource,
+      activeStart: newBlocks[0]?.start ?? 0,
+      hiddenParameterIds: new Set(),
+    });
   }, []);
 
   // Update TeX content without resetting the active block index
   // Typing / pasting: keep the same block selected by remapping the offset
   const updateSource = useCallback((newSource: string) => {
     setState((prev) => ({
+      ...prev,
       source: newSource,
       activeStart: remapOffset(prev.source, newSource, prev.activeStart),
     }));
@@ -112,7 +123,17 @@ export function useTikzController() {
       return {
         source: newSource,
         activeStart: remapOffset(prev.source, newSource, currentBlocks[idx].start),
+        hiddenParameterIds: prev.hiddenParameterIds,
       };
+    });
+  }, []);
+
+  const setParameterVisibility = useCallback((paramId: string, visible: boolean) => {
+    setState((prev) => {
+      const hiddenParameterIds = new Set(prev.hiddenParameterIds);
+      if (visible) hiddenParameterIds.delete(paramId);
+      else hiddenParameterIds.add(paramId);
+      return { ...prev, hiddenParameterIds };
     });
   }, []);
 
@@ -152,6 +173,7 @@ export function useTikzController() {
     loadSource,
     updateSource,
     setParameter,
+    setParameterVisibility,
     navigation,
   };
 }

@@ -10,7 +10,7 @@ import downloadFile from './model/DownloadFile.tsx';
 import exportTikZ from './model/ExportTikZ.tsx';
 import { useTexDocument } from './controller/TexDocumentController';
 import { useTikzController } from './controller/useTikzController';
-import ParameterPanel from './view/ParameterPanel';
+import ParameterPanel, { ParameterConfigurationPanel } from './view/ParameterPanel';
 import { FileUploadView } from './view/FileUploadView';
 import TikzPreview from './view/TikZPreview.tsx';
 import { useUndoHistory } from './controller/UseUndoHistory.tsx';
@@ -24,6 +24,7 @@ function App() {
     loadSource,
     updateSource,
     setParameter,
+    setParameterVisibility,
     navigation,
   } = useTikzController();
   const {undo, canUndo} = useUndoHistory(source, updateSource);
@@ -175,16 +176,20 @@ function App() {
               spellCheck={false}
             />
           </div>
+          <ParameterConfigurationPanel
+            hasSource={source.trim() !== ''}
+            plotDetected={plotDetected}
+            controls={controls}
+            onVisibilityChange={setParameterVisibility}
+            currentBlockIndex={navigation.currentIndex}
+            totalBlocks={navigation.totalTikzPictures}
+          />
         </div>
         <div className="side-column">
           <TikzPreview source={source} block={activeBlock} />
           <ParameterPanel
-            hasSource={source.trim() !== ''}
-            plotDetected={plotDetected}
             controls={controls}
             onChange={setParameter}
-            currentBlockIndex={navigation.currentIndex}
-            totalBlocks={navigation.totalTikzPictures}
           />
         </div>
       </div>
