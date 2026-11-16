@@ -5,27 +5,34 @@
 import type { TikzParameter } from "../model/Parse";
 import type { SliderSpec } from "../model/Controls";
 
-interface Props {
+interface ParameterConfigurationProps {
   hasSource: boolean;
   plotDetected: boolean;
-  controls: { param: TikzParameter; spec: SliderSpec }[];
-  onChange: (index: number, value: number) => void;
+  controls: { param: TikzParameter; spec: SliderSpec; visible: boolean }[];
+  onVisibilityChange: (paramId: string, visible: boolean) => void;
   currentBlockIndex?: number;
   totalBlocks?: number;
 }
 
-export default function ParameterPanel({
+interface ParameterPanelProps {
+  controls: { param: TikzParameter; spec: SliderSpec; visible: boolean }[];
+  onChange: (index: number, value: number) => void;
+}
+
+export function ParameterConfigurationPanel({
   hasSource,
   plotDetected,
   controls,
-  onChange,
+  onVisibilityChange,
   currentBlockIndex = 0,
   totalBlocks = 0,
-}: Props) {
-  if (!hasSource) return <aside className="parameter-panel">Upload or paste a .tex file.</aside>;
+}: ParameterConfigurationProps) {
+  if (!hasSource) {
+    return <aside className="parameter-configuration-panel">Upload or paste a .tex file.</aside>;
+  }
   if (!plotDetected) {
     return (
-      <aside className="parameter-panel">
+      <aside className="parameter-configuration-panel">
         {totalBlocks > 0
           ? `No adjustable parameters detected in TikZ Picture ${currentBlockIndex + 1}.`
           : "No plot detected."}
@@ -36,48 +43,86 @@ export default function ParameterPanel({
   const groups = [...new Set(controls.map((c) => c.param.group))];
 
   return (
-    <aside className="parameter-panel">
+    <aside className="parameter-configuration-panel">
       <div className="parameter-panel-header">
-        <h2>Parameters</h2>
+        <h2>Parameter Configuration</h2>
         {totalBlocks > 0 && (
           <span className="parameter-block-badge">
             Picture {currentBlockIndex + 1} of {totalBlocks}
           </span>
         )}
       </div>
-      {groups.map((group) => (
+      {groups.length === 0 ? (
+        <p>No adjustable parameters detected.</p>
+      ) : groups.map((group) => (
         <section key={`${currentBlockIndex}-${group}`} className="parameter-group">
           <h3>{group}</h3>
-          {controls.map(({ param, spec }, i) =>
+          {controls.map(({ param, visible }) =>
             param.group !== group ? null : (
-              <div key={param.id} className="parameter-control-row">
-                <label className="parameter-label">
-                  <span className="parameter-name">{param.name}</span>
-                  <input
-                    type="range"
-                    min={spec.min}
-                    max={spec.max}
-                    step={spec.step}
-                    value={param.value}
-                    onChange={(e) => onChange(i, e.target.valueAsNumber)}
-                  />
-                </label>
-                <div className="parameter-number-wrapper">
-                  <input
-                    type="number"
-                    step={spec.step}
-                    value={param.value}
-                    onChange={(e) =>
-                      !Number.isNaN(e.target.valueAsNumber) && onChange(i, e.target.valueAsNumber)
-                    }
-                  />
-                  {param.unit && <span className="parameter-unit">{param.unit}</span>}
-                </div>
-              </div>
+              <label key={param.id} className="parameter-option">
+                <input
+                  type="checkbox"
+                  checked={visible}
+                  onChange={(e) => onVisibilityChange(param.id, e.target.checked)}
+                  aria-label={`Show ${param.name} control`}
+                />
+                <span>{param.name}</span>
+              </label>
             )
           )}
         </section>
       ))}
+    </aside>
+  );
+}
+
+export default function ParameterPanel({ controls, onChange }: ParameterPanelProps) {
+  const visibleControls = controls.filter(({ visible }) => visible);
+  const visibleGroups = [...new Set(visibleControls.map(({ param }) => param.group))];
+
+  return (
+    <aside className="parameter-panel">
+      <div className="parameter-panel-header">
+        <h2>Parameter View</h2>
+      </div>
+      {visibleControls.length === 0 ? (
+        <p>No parameters selected.</p>
+      ) : (
+        visibleGroups.map((group) => (
+          <section key={group} className="parameter-group">
+            <h3>{group}</h3>
+            {controls.map(({ param, spec, visible }, i) =>
+              param.group !== group || !visible ? null : (
+                <div key={param.id} className="parameter-control-row">
+                  <label className="parameter-label">
+                    <span className="parameter-name">{param.name}</span>
+                    <input
+                      type="range"
+                      min={spec.min}
+                      max={spec.max}
+                      step={spec.step}
+                      value={param.value}
+                      onChange={(e) => onChange(i, e.target.valueAsNumber)}
+                    />
+                  </label>
+                  <div className="parameter-number-wrapper">
+                    <input
+                      type="number"
+                      step={spec.step}
+                      value={param.value}
+                      onChange={(e) =>
+                        !Number.isNaN(e.target.valueAsNumber) &&
+                        onChange(i, e.target.valueAsNumber)
+                      }
+                    />
+                    {param.unit && <span className="parameter-unit">{param.unit}</span>}
+                  </div>
+                </div>
+              )
+            )}
+          </section>
+        ))
+      )}
     </aside>
   );
 }
