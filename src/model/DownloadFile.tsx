@@ -17,11 +17,14 @@ function downloadFile(code: string) {
         // Create an HTML anchor element for download
         const downloadLink = document.createElement('a');
         // Create temporary URL for the file
-        downloadLink.href = URL.createObjectURL(file);
+        const objectUrl = URL.createObjectURL(file);
+        downloadLink.href = objectUrl;
         // default name for new .tex file to be saved as
         downloadLink.download = 'modifiedTeXCode.tex';
         // Trigger download by simulating a click on the HTML anchor element
         downloadLink.click();
+        // Release the temporary Blob URL after triggering download
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } 
     // Catch any errors that occur during the download process
     catch (error) {

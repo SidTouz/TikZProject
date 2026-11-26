@@ -7,6 +7,9 @@
  * Provides type definition and utilities for processing uploaded LaTeX files.
  */
 
+// Maximum allowed .tex upload size (2 MB) to prevent UI/memory exhaustion
+export const MAX_TEX_FILE_BYTES = 2 * 1024 * 1024;
+
 // Represents a LaTeX document with metadata
 export interface TexDocument {
     name: string;
@@ -20,10 +23,14 @@ export function isTexFile(file: File): boolean {
 }
 
 // Reads a .tex file and returns a TexDocument object
-// Throws error if file is not a .tex file
+// Throws error if file is not a .tex file or exceeds the size limit
 export async function readTexFile(file: File): Promise<TexDocument> {
     if (!isTexFile(file)) {
         throw new Error("Please choose a .tex file.");
+    }
+
+    if (file.size > MAX_TEX_FILE_BYTES) {
+        throw new Error("File is too large. Maximum supported .tex size is 2 MB.");
     }
 
     // Read file content as text

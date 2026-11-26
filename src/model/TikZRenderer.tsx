@@ -88,13 +88,51 @@ function remember(code: string, pre: TikzPreamble, svg: string) {
 }
 
 /**
+ * Strip raw HTML/SVG DVI special directives (\special{dvisvgm:raw ...}, \special{html ...})
+ * from user-supplied TeX source before TikZJax compiles it, preventing raw DOM injection
+ * through TikZJax's innerHTML insertion.
+ */
+export function stripUnsafeSpecials(source: string): string {
+  const re = /\\special\s*\{/g;
+  let out = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = re.exec(source)) !== null) {
+    const braceStart = match.index + match[0].length;
+    let depth = 1;
+    let i = braceStart;
+    while (i < source.length && depth > 0) {
+      if (source[i] === '\\' && i + 1 < source.length) {
+        i += 2; // skip escaped brace
+        continue;
+      }
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}') depth--;
+      i++;
+    }
+
+    const body = source.slice(braceStart, depth === 0 ? i - 1 : i).trimStart();
+    if (/^(?:dvisvgm:raw\b|html\b)/i.test(body)) {
+      out += source.slice(lastIndex, match.index);
+      lastIndex = i;
+      re.lastIndex = i;
+    }
+  }
+
+  return out + source.slice(lastIndex);
+}
+
+/**
  * This TikZJax build ignores data-* attributes and only reads the script text.
  * It adds \begin{document} itself when the text has none, so when we have a
  * preamble we write the \begin{document} ourselves.
  */
 function buildSource(code: string, pre: TikzPreamble): string {
-  // eslint-disable-next-line no-control-regex
-  const body = code.replace(/\r\n?/g, '\n').replace(/[^\u0000-\u00FF]/g, '?');
+  const body = stripUnsafeSpecials(code)
+    .replace(/\r\n?/g, '\n')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[^\u0000-\u00FF]/g, '?');
   const lines: string[] = [];
   for (const [name, opts] of Object.entries(pre.packages)) {
     lines.push(opts ? `\\usepackage[${opts}]{${name}}` : `\\usepackage{${name}}`);
