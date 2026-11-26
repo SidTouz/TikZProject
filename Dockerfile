@@ -39,5 +39,6 @@ RUN npm run build
 # node_modules are left behind. public/ (tikzjax.js, fonts, the .wasm and .gz
 # files) is included in dist, so it is served from the same origin.
 FROM nginx:alpine AS production
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

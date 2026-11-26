@@ -16,6 +16,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,9 +38,9 @@ jobs:
       - name: Lint
         run: docker run --rm tikz-viewer-ci npm run lint
 
-      # If you add tests later (for example Vitest), uncomment this:
-      # - name: Run tests
-      #   run: docker run --rm tikz-viewer-ci npm test
+      # Run the unit tests inside the image we just built.
+      - name: Run tests
+        run: docker run --rm tikz-viewer-ci npm test -- --run
 
       # Make sure the production stage of the Dockerfile builds too.
       - name: Build production image

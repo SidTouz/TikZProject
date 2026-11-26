@@ -4,6 +4,8 @@
 
 // view/TikzPreview.tsx
 // (styles for this component live in App.css, next to the parameter panel)
+import { useMemo } from 'react';
+import DOMPurify from 'dompurify';
 import { useTikZPreview, type TikzBlockRange } from '../controller/UseTikZPreview';
 
 interface TikzPreviewProps {
@@ -20,6 +22,10 @@ const STATUS_LABEL = {
 
 export default function TikzPreview({ source, block }: TikzPreviewProps) {
   const { status, svg, error } = useTikZPreview(source, block);
+  const safeSvg = useMemo(
+    () => (svg ? DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } }) : null),
+    [svg],
+  );
 
   return (
     <section className="tikz-preview" aria-label="Live TikZ preview">
@@ -36,10 +42,10 @@ export default function TikzPreview({ source, block }: TikzPreviewProps) {
         }`}
         aria-busy={status === 'rendering'}
       >
-        {svg ? (
+        {safeSvg ? (
           <div
             className="tikz-preview-svg"
-            dangerouslySetInnerHTML={{ __html: svg }}
+            dangerouslySetInnerHTML={{ __html: safeSvg }}
           />
         ) : (
           <p className="tikz-preview-empty">

@@ -1,0 +1,75 @@
+name: Build Portable Windows Executable
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-portable-exe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test -- --run
+
+      - name: Compute build version
+        id: version
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $parts = $pkg.version.Split('.')
+          $major = $parts[0]
+          $minor = $parts[1]
+          $buildVersion = "$major.$minor.${{ github.run_number }}"
+          npm version $buildVersion --no-git-tag-version --allow-same-version
+          "version=$buildVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=v$buildVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build portable Windows .exe
+        run: npm run package:win
+
+      - name: Upload portable .exe workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikZ-Viewer-${{ steps.version.outputs.version }}-portable
+          path: release/TikZ-Viewer-${{ steps.version.outputs.version }}-portable.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $exePath = "release/TikZ-Viewer-${{ steps.version.outputs.version }}-portable.exe"
+          if (-not (Test-Path $exePath)) {
+            Write-Error "Expected portable executable not found at $exePath"
+            exit 1
+          }
+          gh release create "${{ steps.version.outputs.tag }}" $exePath `
+            --title "TikZ Viewer ${{ steps.version.outputs.tag }}" `
+            --generate-notes

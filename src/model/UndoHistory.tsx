@@ -7,6 +7,7 @@
 // instead of adding one, so a slider drag or a burst of typing is ONE undo step.
 
 const COALESCE_MS = 600;
+export const MAX_HISTORY_STEPS = 100;
 
 export class EditHistory {
   private stack: string[];
@@ -29,6 +30,10 @@ export class EditHistory {
       this.stack[top] = value; // same burst of edits: overwrite
     } else {
       this.stack.push(value); // new undo step
+      // Cap history depth to bound memory usage on long editing sessions
+      if (this.stack.length > MAX_HISTORY_STEPS + 1) {
+        this.stack.splice(0, this.stack.length - (MAX_HISTORY_STEPS + 1));
+      }
     }
     this.lastChangeAt = now;
     return true;
