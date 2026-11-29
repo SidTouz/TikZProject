@@ -20,12 +20,18 @@ export class EditHistory {
   get canUndo(): boolean {
     return this.stack.length > 1;
   }
+  
+  private redoStack: string[] = [];
+
+  get canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
 
   /** Call with the current text after every change. Returns true if it was recorded. */
   record(value: string, now: number): boolean {
     const top = this.stack.length - 1;
     if (value === this.stack[top]) return false; // e.g. the text we just restored
-
+    this.redoStack.length = 0;
     if (now - this.lastChangeAt <= COALESCE_MS) {
       this.stack[top] = value; // same burst of edits: overwrite
     } else {
@@ -42,8 +48,16 @@ export class EditHistory {
   /** Remove the newest step and return the text to restore (null if none). */
   undo(): string | null {
     if (!this.canUndo) return null;
-    this.stack.pop();
-    this.lastChangeAt = 0; // the next edit must start a new step, not overwrite this one
+    this.redoStack.push(this.stack.pop() as string);
+    this.lastChangeAt = 0;
     return this.stack[this.stack.length - 1];
   }
+
+  redo(): string | null {
+  const text = this.redoStack.pop();
+  if (text === undefined) return null;
+  this.stack.push(text);
+  this.lastChangeAt = 0;
+  return text;
+}
 }

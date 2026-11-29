@@ -27,7 +27,7 @@ function App() {
     setParameterVisibility,
     navigation,
   } = useTikzController();
-  const {undo, canUndo} = useUndoHistory(source, updateSource);
+  const {undo, redo, canUndo, canRedo} = useUndoHistory(source, updateSource);
   const activeBlock = navigation.blocks.find((block) => block.index === navigation.currentIndex) ?? null;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -125,6 +125,9 @@ function App() {
             </button>
             <button type="button" onClick={undo} disabled={!canUndo} title="Undo">
               Undo
+            </button>
+            <button type="button" onClick={redo} disabled={!canRedo} title="Redo">
+              Redo
             </button>
           </div>
 

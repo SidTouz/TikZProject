@@ -29,5 +29,12 @@ export function useUndoHistory(
     rerender();
   }, [history, restore]);
 
-  return { undo, canUndo: history.canUndo };
+  const redo = useCallback(() => {
+  const text = history.redo();
+  if (text === null) return;
+  restore(text);
+  rerender(); 
+  }, [history, restore]);
+
+  return { undo, redo, canUndo: history.canUndo, canRedo: history.canRedo };
 }
