@@ -1,0 +1,12 @@
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
+\begin{tikzpicture}[node distance=1.5cm]
+  \node[draw, rounded corners, fill=blue!10] (start) {Start};
+  \node[draw, diamond, aspect=2, below=of start] (check) {Valid?};
+  \node[draw, rectangle, below left=of check] (no) {Retry};
+  \node[draw, rectangle, below right=of check] (yes) {Done};
+
+  \draw[-Stealth] (start) -- (check);
+  \draw[-Stealth] (check) -- node[left] {no} (no);
+  \draw[-Stealth] (check) -- node[right] {yes} (yes);
+\end{tikzpicture}

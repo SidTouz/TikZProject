@@ -10,9 +10,9 @@ describe("TikZ parser", () => {
   it("parses parameters for samples/my_plot-1.tex", () => {
     const src = readFileSync("samples/my_plot-1.tex", "utf8");
     const result = parseTikz(src);
-
+    
     expect(result.plotDetected).toBe(true);
-    expect(result.parameters).toHaveLength(15);
+    expect(result.parameters).toHaveLength(18);
     expect(result.parameters[0]).toMatchObject({
       group: "filldraw 1",
       name: "color mix %",
@@ -22,15 +22,18 @@ describe("TikZ parser", () => {
   });
 
   it("parses multiple tikzpicture blocks in samples/my_plot-2.tex", () => {
-    const src = readFileSync("samples/my_plot-2.tex", "utf8");
-    const blocks = parseTikzBlocks(src);
+  const src = readFileSync("samples/my_plot-2.tex", "utf8");
+  const blocks = parseTikzBlocks(src);
 
-    expect(blocks).toHaveLength(3);
-    for (const block of blocks) {
-      expect(block.plotDetected).toBe(true);
-      expect(block.parameters).toHaveLength(15);
-    }
+  expect(blocks).toHaveLength(3);
+
+  const expectedCounts = [18, 16, 16];
+
+  blocks.forEach((block, i) => {
+    expect(block.plotDetected).toBe(true);
+    expect(block.parameters).toHaveLength(expectedCounts[i]);
   });
+});
 
   it("applies valid parameter edits and ignores non-finite values", () => {
     const src = readFileSync("samples/my_plot-1.tex", "utf8");

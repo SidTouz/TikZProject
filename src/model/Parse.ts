@@ -290,7 +290,15 @@ function parseTokens(region: string, text: string, abs: number): Raw[] {
 
     // 2. colors: only the color NAME is replaceable, so "!20" and any macro tail are preserved
     const isColorKey = t.key !== null && COLOR_KEY_RE.test(t.key);
-    const head = t.key === null || isColorKey ? COLOR_HEAD_RE.exec(t.value)?.[0] : undefined;
+
+    // Color mixes are handled by MIX_RE. Don't create a second
+    // color dropdown parameter for expressions such as red!60.
+    const hasColorMix = t.value.includes("!");
+
+    const head =
+      (t.key === null || isColorKey) && !hasColorMix
+        ? COLOR_HEAD_RE.exec(t.value)?.[0]
+        : undefined;
     if (head) {
       const label = t.key === null ? "color" : /color$/i.test(t.key) ? t.key : `${t.key} color`;
       let n = 0;

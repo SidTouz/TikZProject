@@ -1,0 +1,12 @@
+\tikzset{
+  box/.style={draw, minimum width=2cm, minimum height=1cm, fill=orange!20},
+  link/.style={->, thick}
+}
+
+\begin{tikzpicture}
+  \node[box] (a) at (0,0) {A};
+  \node[box] (b) at (3,0) {B};
+  \node[box] (c) at (6,0) {C};
+  \draw[link] (a) -- (b);
+  \draw[link] (b) -- (c);
+\end{tikzpicture}

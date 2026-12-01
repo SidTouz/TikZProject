@@ -1,0 +1,6 @@
+\begin{tikzpicture}
+  \foreach \i in {0,...,5} {
+    \draw[fill=blue!\the\numexpr\i*15+10\relax] (\i,0) rectangle (\i+0.8,\i+1);
+    \node at (\i+0.4,-0.4) {\i};
+  }
+\end{tikzpicture}
