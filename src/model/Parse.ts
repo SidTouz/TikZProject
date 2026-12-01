@@ -142,7 +142,7 @@ const FEATURE_HINTS: { re: RegExp; message: string }[] = [
 
 // Warn only when the feature is used and the library is NOT loaded anywhere in the file
 const LIBRARY_HINTS: { re: RegExp; library: RegExp; message: string }[] = [
-  { re: /[\[,]\s*(?:ellipse|diamond|star|regular polygon|trapezium)\s*[,\]]/,
+{ re: /(?:\[|,)\s*(?:ellipse|diamond|star|regular polygon|trapezium)\s*(?:,|\])/,
     library: /\\usetikzlibrary\{[^}]*\bshapes/,
     message: "This node shape needs \\usetikzlibrary{shapes.geometric}." },
   { re: /\bStealth\b/,
