@@ -6,74 +6,72 @@ import type { TikzParameter } from "./Parse";
 
 export interface SliderSpec { min: number; max: number; step: number; }
 
-// handles controls for decimal numbers by counting how many numbers are after the "."
+/** Dropdown-type params: edited as text, never with a slider. */
+export const isTextKind = (p: TikzParameter): boolean =>
+  p.kind === "choice" || p.kind === "color";
+
 function decimals(text: string): number {
   return text.includes(".") && !/e/i.test(text) ? text.split(".")[1].length : 0;
 }
 
-// determine how "specific" a slider needs to be based on decimal points and the kind of parameter (ie percent or opacity)
+/** Slider range for numeric params. Call only when !isTextKind(p). */
 export function controlFor(p: TikzParameter, source: string): SliderSpec {
   const d = decimals(source.slice(p.start, p.end));
-  const step = d > 0 ? Math.pow(10, -d) : 0.1;  // Minimum 0.1 step
-  const places = Math.max(d, 2);
+  const step = d > 0 ? Math.pow(10, -d) : 0.1;   // matches the precision written in the source
 
-  // Simple spec builder - no snapping gymnastics
-  const _spec = (min: number, max: number, step: number): SliderSpec => {
-    // Ensure step isn't too small for the range
-    const rangeSize = max - min;
-    const maxSteps = 500;
-    const adjustedStep = rangeSize / step > maxSteps ? rangeSize / maxSteps : step;
-    
-    return {
-      min: Number(min.toFixed(places)),
-      max: Number(max.toFixed(places)),
-      step: Number(adjustedStep.toFixed(places))
-    };
-  };
-  void _spec;
-
+  let spec: SliderSpec;
   switch (p.kind) {
-    case "opacity":
-      return { min: 0, max: 1, step: 0.01 };
-      
-    case "percent":
-      return { min: 0, max: 100, step: 1 };
-      
-    case "angle":
-      return { min: 0, max: 360, step: 1 };
-      
-    case "coordinate": {
-      // Fixed range around current value
-      return { min: -50, max: 50, step: 0.1 };
-    }
-      
-    case "length": {
-      // For radius/sizes: 0 to reasonable max
-      return { min: 0, max: 50, step: 0.1 };
-    }
-      
-    default: {
-      return { min: -100, max: 100, step: Math.max(step, 0.1) };
-    }
+    case "opacity":    spec = { min: 0, max: 1, step: 0.01 }; break;
+    case "percent":    spec = { min: 0, max: 100, step: 1 }; break;
+    case "angle":      spec = { min: -360, max: 360, step: 1 }; break;   // rotate=-30 is valid
+    case "coordinate": spec = { min: -50, max: 50, step }; break;
+    case "length":
+      // shifts can be negative; sizes and radii can't
+      spec = /shift/i.test(p.name)
+        ? { min: -50, max: 50, step }
+        : { min: 0, max: 50, step };
+      break;
+    case "choice":
+    case "color":      // defensive: UI should render a <select> instead
+      return { min: 0, max: 0, step: 1 };
+    default:           spec = { min: -100, max: 100, step }; break;
   }
+
+  // Never let the current value fall outside the slider
+  return {
+    ...spec,
+    min: Math.min(spec.min, Math.floor(p.value)),
+    max: Math.max(spec.max, Math.ceil(p.value)),
+  };
 }
 
-/** writes `newValue` over the number at p.start..p.end. 
- * Returns the source unchanged if the value is invalid or the text there no longer matches what was parsed */
+/** Writes a number over p.start..p.end. Returns source unchanged if stale or invalid. */
 export function applyParameter(source: string, p: TikzParameter, newValue: number): string {
   const old = source.slice(p.start, p.end);
-  if (!Number.isFinite(newValue) || parseFloat(old) !== p.value) return source;
+  if (isTextKind(p) || !Number.isFinite(newValue) || parseFloat(old) !== p.value) return source;
 
   const text = String(Number(newValue.toFixed(Math.max(decimals(old), 2))));
   return source.slice(0, p.start) + text + source.slice(p.end);
 }
 
+/** Writes a dropdown choice over a choice/color token. */
+export function applyTextParameter(source: string, p: TikzParameter, next: string): string {
+  const current = source.slice(p.start, p.end).replace(/\s+/g, " ");
+  if (!isTextKind(p) || current !== p.text) return source;   // stale check
+  if (p.options && !p.options.includes(next)) return source; // only allowed values
+  return source.slice(0, p.start) + next + source.slice(p.end);
+}
+
+export type Edit =
+  | { param: TikzParameter; value: number }
+  | { param: TikzParameter; text: string };
+
 /** Applies several edits to the same original source, last offset first. */
-export function applyParameters(
-  source: string,
-  edits: { param: TikzParameter; value: number }[],
-): string {
+export function applyParameters(source: string, edits: Edit[]): string {
   return [...edits]
     .sort((a, b) => b.param.start - a.param.start)
-    .reduce((s, e) => applyParameter(s, e.param, e.value), source);
+    .reduce(
+      (s, e) => ("text" in e ? applyTextParameter(s, e.param, e.text) : applyParameter(s, e.param, e.value)),
+      source
+    );
 }

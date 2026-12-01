@@ -11,6 +11,7 @@ import {
   SupersededError,
   type TikzPreamble,
 } from '../model/TikZRenderer';
+import { buildPreviewSource } from '../model/Parse';
 
 export interface TikzBlockRange {
   index: number;
@@ -42,8 +43,7 @@ export function useTikZPreview(
   });
 
   const lastIndexRef = useRef<number | null>(null);
-
-  const code = block ? source.slice(block.start, block.end) : '';
+  const code = block ? buildPreviewSource(source, block) : '';
   const blockIndex = block ? block.index : -1;
 
   const preambleKey = useMemo(

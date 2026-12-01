@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { parseTikzBlocks, type TikzBlock } from '../model/Parse';
-import { applyParameter, controlFor } from '../model/Controls';
+import { applyParameter, applyTextParameter, controlFor } from '../model/Controls';
 
 export interface TikzNavigation {
   currentIndex: number;
@@ -14,7 +14,7 @@ export interface TikzNavigation {
   goToPrevious: () => void;
   goToNext: () => void;
   activeBlock: TikzBlock | null;
-  blocks: TikzBlock[];
+  blocks: TikzBlock[]; 
 }
 
 /**
@@ -110,7 +110,7 @@ export function useTikzController() {
     }));
   }, []);
 
-  // Update a parameter inside the currently selected tikzpicture block
+  // Update a numeric parameter inside the currently selected tikzpicture block
   // Slider changes: edit inside the active block, selection stays put
   const setParameter = useCallback((paramIndex: number, value: number) => {
     setState((prev) => {
@@ -127,6 +127,26 @@ export function useTikzController() {
       };
     });
   }, []);
+
+  // Update a parameter inside the currently selected tikzpicture block
+  // Slider changes: edit inside the active block, selection stays put
+  // Update a text-valued parameter (dropdown choice or color) in the active block
+const setTextParameter = useCallback((paramIndex: number, text: string) => {
+  setState((prev) => {
+    const currentBlocks = parseTikzBlocks(prev.source);
+    if (currentBlocks.length === 0) return prev;
+    const idx = resolveIndex(currentBlocks, prev.activeStart);
+    const p = currentBlocks[idx]?.parameters[paramIndex];
+    if (!p) return prev;
+    const newSource = applyTextParameter(prev.source, p, text);
+    if (newSource === prev.source) return prev;
+    return {
+      source: newSource,
+      activeStart: remapOffset(prev.source, newSource, currentBlocks[idx].start),
+      hiddenParameterIds: prev.hiddenParameterIds,
+    };
+  });
+}, []);
 
   const setParameterVisibility = useCallback((paramId: string, visible: boolean) => {
     setState((prev) => {
@@ -169,10 +189,12 @@ export function useTikzController() {
   return {
     source,
     plotDetected: activeBlock?.plotDetected ?? false,
+    warnings: activeBlock?.warnings ?? [],
     controls,
     loadSource,
     updateSource,
     setParameter,
+    setTextParameter,
     setParameterVisibility,
     navigation,
   };

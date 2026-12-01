@@ -4,19 +4,25 @@
 
 import type { TikzParameter } from "../model/Parse";
 import type { SliderSpec } from "../model/Controls";
+import { isTextKind } from "../model/Controls";
+
+type Control = { param: TikzParameter; spec: SliderSpec; visible: boolean };
 
 interface ParameterConfigurationProps {
   hasSource: boolean;
   plotDetected: boolean;
-  controls: { param: TikzParameter; spec: SliderSpec; visible: boolean }[];
+  controls: Control[];
   onVisibilityChange: (paramId: string, visible: boolean) => void;
   currentBlockIndex?: number;
   totalBlocks?: number;
 }
 
 interface ParameterPanelProps {
-  controls: { param: TikzParameter; spec: SliderSpec; visible: boolean }[];
+  controls: Control[];
   onChange: (index: number, value: number) => void;
+  onTextChange: (index: number, text: string) => void;
+  warnings?: string[];
+  currentBlockIndex?: number;
 }
 
 export function ParameterConfigurationPanel({
@@ -76,7 +82,13 @@ export function ParameterConfigurationPanel({
   );
 }
 
-export default function ParameterPanel({ controls, onChange }: ParameterPanelProps) {
+export default function ParameterPanel({
+  controls,
+  onChange,
+  onTextChange,
+  warnings = [],
+  currentBlockIndex = 0,
+}: ParameterPanelProps) {
   const visibleControls = controls.filter(({ visible }) => visible);
   const visibleGroups = [...new Set(visibleControls.map(({ param }) => param.group))];
 
@@ -85,38 +97,61 @@ export default function ParameterPanel({ controls, onChange }: ParameterPanelPro
       <div className="parameter-panel-header">
         <h2>Parameter View</h2>
       </div>
+
+      {warnings.length > 0 && (
+        <ul className="parameter-warnings">
+          {warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
+
       {visibleControls.length === 0 ? (
         <p>No parameters selected.</p>
       ) : (
         visibleGroups.map((group) => (
-          <section key={group} className="parameter-group">
+          <section key={`${currentBlockIndex}-${group}`} className="parameter-group">
             <h3>{group}</h3>
             {controls.map(({ param, spec, visible }, i) =>
               param.group !== group || !visible ? null : (
                 <div key={param.id} className="parameter-control-row">
-                  <label className="parameter-label">
-                    <span className="parameter-name">{param.name}</span>
-                    <input
-                      type="range"
-                      min={spec.min}
-                      max={spec.max}
-                      step={spec.step}
-                      value={param.value}
-                      onChange={(e) => onChange(i, e.target.valueAsNumber)}
-                    />
-                  </label>
-                  <div className="parameter-number-wrapper">
-                    <input
-                      type="number"
-                      step={spec.step}
-                      value={param.value}
-                      onChange={(e) =>
-                        !Number.isNaN(e.target.valueAsNumber) &&
-                        onChange(i, e.target.valueAsNumber)
-                      }
-                    />
-                    {param.unit && <span className="parameter-unit">{param.unit}</span>}
-                  </div>
+                  {isTextKind(param) ? (
+                    <label className="parameter-label">
+                      <span className="parameter-name">{param.name}</span>
+                      <select
+                        value={param.text}
+                        onChange={(e) => onTextChange(i, e.target.value)}
+                      >
+                        {(param.options ?? []).map((o) => (
+                          <option key={o} value={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <>
+                      <label className="parameter-label">
+                        <span className="parameter-name">{param.name}</span>
+                        <input
+                          type="range"
+                          min={spec.min}
+                          max={spec.max}
+                          step={spec.step}
+                          value={param.value}
+                          onChange={(e) => onChange(i, e.target.valueAsNumber)}
+                        />
+                      </label>
+                      <div className="parameter-number-wrapper">
+                        <input
+                          type="number"
+                          step={spec.step}
+                          value={param.value}
+                          onChange={(e) =>
+                            !Number.isNaN(e.target.valueAsNumber) &&
+                            onChange(i, e.target.valueAsNumber)
+                          }
+                        />
+                        {param.unit && <span className="parameter-unit">{param.unit}</span>}
+                      </div>
+                    </>
+                  )}
                 </div>
               )
             )}

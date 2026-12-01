@@ -20,16 +20,17 @@ function App() {
   const {
     source,
     plotDetected,
+    warnings,
     controls,
     loadSource,
     updateSource,
     setParameter,
+    setTextParameter,
     setParameterVisibility,
     navigation,
   } = useTikzController();
   const {undo, redo, canUndo, canRedo} = useUndoHistory(source, updateSource);
-  const activeBlock = navigation.blocks.find((block) => block.index === navigation.currentIndex) ?? null;
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const activeBlock = navigation.activeBlock;  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const activeMarkRef = useRef<HTMLElement | null>(null);
 
@@ -193,6 +194,9 @@ function App() {
           <ParameterPanel
             controls={controls}
             onChange={setParameter}
+            onTextChange={setTextParameter}
+            warnings={warnings}
+            currentBlockIndex={navigation.currentIndex}
           />
         </div>
       </div>
